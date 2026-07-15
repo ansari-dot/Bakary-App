@@ -1,7 +1,8 @@
 {
   "expo": {
-    "name": "adil",
-    "slug": "adil",
+    "name": "BakeCraft",
+    "slug": "bakecraft",
+    "owner": "shayan123-1",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -11,8 +12,9 @@
       "icon": "./assets/expo.icon"
     },
     "android": {
+      "package": "com.bakecraft.app",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#5c51f3",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -35,8 +37,13 @@
       ]
     ],
     "experiments": {
-      "typedRoutes": true,
-      "reactCompiler": true
+      "typedRoutes": true
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "682b8ae9-c57c-4b21-a595-848b4362becb"
+      }
     }
   }
 }

@@ -1,98 +1,134 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
-
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
-  return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
-  );
-}
+import React, { useState, useEffect } from 'react';
+import { StyleSheet, View, Text } from 'react-native';
+import { useAppStore } from '@/store/useAppStore';
+import { useRouter } from 'expo-router';
+import WelcomeScreen from '@/screens/WelcomeScreen';
+import LoginScreen from '@/screens/LoginScreen';
+import SignUpScreen from '@/screens/SignUpScreen';
+import DashboardScreen from '@/screens/DashboardScreen';
+import { Sparkles } from 'lucide-react-native';
 
 export default function HomeScreen() {
+  const router = useRouter();
+  
+  // Zustand State
+  const { isAuthenticated, setUser, logout, toastMessage, setToastMessage } = useAppStore();
+
+  // Screen-specific state
+  const [currentScreen, setCurrentScreen] = useState<'welcome' | 'login' | 'signup'>('welcome');
+
+  // Auto-dismiss toast after 2.5s
+  useEffect(() => {
+    if (toastMessage) {
+      const timer = setTimeout(() => {
+        setToastMessage(null);
+      }, 2500);
+      return () => clearTimeout(timer);
+    }
+  }, [toastMessage]);
+
+  const handleLoginSuccess = (email: string) => {
+    setUser({
+      name: 'Adil Ansari',
+      email: email,
+      avatarUrl: 'https://storage.googleapis.com/banani-avatars/avatar/female/25-35/South Asian/0',
+    });
+  };
+
+  const handleSignUpSuccess = (email: string, name: string) => {
+    setUser({
+      name: name,
+      email: email,
+      avatarUrl: 'https://storage.googleapis.com/banani-avatars/avatar/female/25-35/South Asian/0',
+    });
+  };
+
+  const navigateToDetails = (item: any) => {
+    router.push({
+      pathname: '/details',
+      params: item,
+    });
+  };
+
+  const renderActiveScreen = () => {
+    if (isAuthenticated) {
+      return (
+        <DashboardScreen
+          onLogout={logout}
+          onNavigateDetails={navigateToDetails}
+        />
+      );
+    }
+
+    if (currentScreen === 'welcome') {
+      return (
+        <WelcomeScreen
+          onNavigate={(screen) => setCurrentScreen(screen)}
+        />
+      );
+    }
+
+    if (currentScreen === 'signup') {
+      return (
+        <SignUpScreen
+          onNavigate={(screen) => setCurrentScreen(screen)}
+          onSignUp={handleSignUpSuccess}
+        />
+      );
+    }
+
+    return (
+      <LoginScreen
+        onNavigate={(screen) => setCurrentScreen(screen)}
+        onLogin={handleLoginSuccess}
+      />
+    );
+  };
+
   return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
+    <View style={styles.container}>
+      {renderActiveScreen()}
 
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
-
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
-          />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
-
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
+      {/* Global Toast Message Overlay */}
+      {toastMessage && (
+        <View style={styles.toastContainer}>
+          <Sparkles size={16} color="#ffffff" style={styles.toastIcon} fill="#ffffff" />
+          <Text style={styles.toastText}>{toastMessage}</Text>
+        </View>
+      )}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: 'center',
+  },
+  toastContainer: {
+    position: 'absolute',
+    top: 60,
+    left: 20,
+    right: 20,
+    backgroundColor: '#28a745',
+    borderRadius: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
     flexDirection: 'row',
-  },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
     alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 6,
+    elevation: 6,
+    zIndex: 99999,
   },
-  heroSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
+  toastIcon: {
+    marginRight: 10,
   },
-  title: {
-    textAlign: 'center',
-  },
-  code: {
-    textTransform: 'uppercase',
-  },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
+  toastText: {
+    color: '#ffffff',
+    fontSize: 13,
+    fontWeight: '700',
+    fontFamily: 'DM Sans',
   },
 });
